@@ -1,18 +1,8 @@
 {
-  "version": 2,
-  "name": "nobleport-ecosystem",
-  "builds": [
-    {
-      "src": "index.html",
-      "use": "@vercel/static"
-    }
-  ],
-  "routes": [
-    {
-      "src": "/(.*)",
-      "dest": "/$1"
-    }
-  ],
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "node scripts/build-hub.mjs",
+  "outputDirectory": "hub-dist",
   "headers": [
     {
       "source": "/(.*)",
