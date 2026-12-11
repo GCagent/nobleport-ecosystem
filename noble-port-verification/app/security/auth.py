@@ -36,6 +36,13 @@ async def current_user(
     return {"id": str(row["id"]), "email": row["email"], "role": row["role"]}
 
 
+async def optional_user(request: Request, x_api_key: str | None) -> dict | None:
+    """Allow anonymous verification only when no key was supplied."""
+    if x_api_key is None:
+        return None
+    return await current_user(request, x_api_key)
+
+
 def require_role(*allowed: str):
     async def _guard(user: dict = Depends(current_user)) -> dict:
         if user["role"] not in allowed:

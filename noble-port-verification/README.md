@@ -43,6 +43,10 @@ that guards endpoints. Keys are stored as SHA-256 hashes only — raw
 keys are shown once at mint time and never persisted. See
 `app/security/auth.py`.
 
+Clients may omit the header on `POST /verify` for an anonymous request.
+Supplying an empty, unknown or revoked key returns 401 before any provider
+calls. Protected routes require a valid key. A role mismatch returns 403.
+
 ### Truth state machine
 
 Every `/verify` creates a `verifications` row in one of:

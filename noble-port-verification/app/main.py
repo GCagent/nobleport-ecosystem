@@ -19,7 +19,7 @@ from app.engine.scoring import (
 )
 from app.routers.admin import router as admin_router
 from app.routers.evidence import router as evidence_router
-from app.security.auth import hash_api_key
+from app.security.auth import optional_user
 from app.security.ratelimit import RateLimiter
 from app.security.validate import is_valid_solana_address
 from app.services import birdeye, helius, solscan
@@ -58,25 +58,6 @@ app.include_router(admin_router)
 app.include_router(evidence_router)
 
 
-async def _resolve_optional_user(request: Request, x_api_key: str | None) -> dict | None:
-    """Same logic as security.auth.current_user, but never raises — /verify
-    accepts unauthenticated callers (gateway behavior) while still recording
-    the actor when a key is supplied."""
-    if not x_api_key:
-        return None
-    async with request.app.state.pg.acquire() as conn:
-        row = await conn.fetchrow(
-            """
-            SELECT u.id, u.email, u.role
-              FROM api_keys k
-              JOIN users u ON u.id = k.user_id
-             WHERE k.key_hash = $1 AND k.revoked_at IS NULL
-            """,
-            hash_api_key(x_api_key),
-        )
-    return {"id": str(row["id"]), "email": row["email"], "role": row["role"]} if row else None
-
-
 @app.get("/health")
 async def health():
     return {"status": "ok"}
@@ -107,7 +88,7 @@ async def verify(
     if not is_valid_solana_address(address):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="invalid_address")
 
-    actor = await _resolve_optional_user(request, x_api_key)
+    actor = await optional_user(request, x_api_key)
     actor_id = actor["id"] if actor else None
 
     helius_data, birdeye_data, solscan_data = await asyncio.gather(
